@@ -24,6 +24,8 @@ COPY --from=builder /*.deb /
 # To check the package versions available you can use this command:
 #    apt-cache madison chromium
 WORKDIR /app
+# undetected_chromedriver patches its binary at runtime, so the resolved
+# chromedriver binary must be copied into /app with writable ownership.
     # Install dummy packages
 RUN dpkg -i /libgl1-mesa-dri.deb \
     && dpkg -i /adwaita-icon-theme.deb \
@@ -37,7 +39,7 @@ RUN dpkg -i /libgl1-mesa-dri.deb \
     && rm -f /usr/lib/x86_64-linux-gnu/mfx/* \
     # Create flaresolverr user
     && useradd --home-dir /app --shell /bin/sh flaresolverr \
-    && mv /usr/bin/chromedriver chromedriver \
+    && cp --dereference /usr/bin/chromedriver chromedriver \
     && chown -R flaresolverr:flaresolverr . \
     # Create config dir
     && mkdir /config \

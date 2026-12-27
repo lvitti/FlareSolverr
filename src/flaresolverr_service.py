@@ -22,6 +22,7 @@ from dtos import (STATUS_ERROR, STATUS_OK, ChallengeResolutionResultT,
                   ChallengeResolutionT, HealthResponse, IndexResponse,
                   V1RequestBase, V1ResponseBase)
 from sessions import SessionsStorage
+from turnstile_click import click_turnstile
 
 ACCESS_DENIED_TITLES = [
     # Cloudflare
@@ -261,14 +262,16 @@ def _resolve_challenge(req: V1RequestBase, method: str) -> ChallengeResolutionT:
 def click_verify(driver: WebDriver, num_tabs: int = 1):
     try:
         logging.debug("Try to find the Cloudflare verify checkbox...")
-        actions = ActionChains(driver)
-        actions.pause(5 + uniform(0.1, 0.5))
-        for _ in range(num_tabs):
-            actions.send_keys(Keys.TAB).pause(0.1 + uniform(0.02, 0.1))
-        actions.pause(1 + uniform(0.1, 0.5))
-        actions.send_keys(Keys.SPACE).perform()
-        
-        logging.debug(f"Cloudflare verify checkbox clicked after {num_tabs} tabs!")
+        if click_turnstile(driver, ready_timeout=3):
+            logging.debug("Cloudflare verify checkbox handled with a trusted CDP click.")
+        else:
+            actions = ActionChains(driver)
+            actions.pause(5 + uniform(0.1, 0.5))
+            for _ in range(num_tabs):
+                actions.send_keys(Keys.TAB).pause(0.1 + uniform(0.02, 0.1))
+            actions.pause(1 + uniform(0.1, 0.5))
+            actions.send_keys(Keys.SPACE).perform()
+            logging.debug(f"Cloudflare verify checkbox clicked after {num_tabs} tabs!")
     except Exception:
         logging.debug("Cloudflare verify checkbox not found on the page.")
     finally:
